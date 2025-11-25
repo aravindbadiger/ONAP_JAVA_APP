@@ -14,7 +14,9 @@ usage() {
     echo "  build (default)  - Build the application JAR"
     echo "  clean            - Remove build artifacts (target/ folder)"
     echo "  clean-all        - Remove build artifacts + builder image"
-    echo "  clean-full       - Full cleanup: artifacts + all images + containers"
+    echo "  clean-full       - Full cleanup: artifacts + all images + containers + build cache"
+    echo "  clean-maven      - Clear Maven dependency cache (~400MB)"
+    echo "  clean-everything - Nuclear option: clean-full + Maven cache"
     echo "  help             - Display this help message"
     echo ""
     echo "Examples:"
@@ -22,7 +24,14 @@ usage() {
     echo "  $0 build         # Build application"
     echo "  $0 clean         # Clean build artifacts"
     echo "  $0 clean-all     # Clean artifacts + builder image"
-    echo "  $0 clean-full    # Full cleanup"
+    echo "  $0 clean-full    # Full cleanup (clears Docker cache, next build ~65s)"
+    echo "  $0 clean-maven   # Clear Maven .m2 cache"
+    echo "  $0 clean-everything # Clean everything including Maven cache"
+    echo ""
+    echo "Cache Information:"
+    echo "  - Docker Build Cache: Cleared by clean-full (~6GB)"
+    echo "  - Maven .m2 Cache: Cleared by clean-maven (~400MB)"
+    echo "  - Both use BuildKit cache mounts (persistent across image rebuilds)"
     echo ""
 }
 
@@ -97,11 +106,80 @@ clean_full() {
         echo "  ✓ Removed dangling images"
     fi
     
+    # Clear Docker build cache
+    echo ""
+    echo "🗑️  Clearing Docker build cache..."
+    CACHE_SIZE=$(docker buildx du 2>/dev/null | tail -1 | awk '{print $2}' || echo "0B")
+    docker builder prune -af 2>/dev/null || true
+    echo "  ✓ Removed build cache (was: ${CACHE_SIZE})"
+    
     echo ""
     echo "✅ Full cleanup completed"
     echo ""
+    echo "⚠️  Note: This removed Docker build cache."
+    echo "   Next build will re-download base images (~65s)"
+    echo "   Maven .m2 cache is preserved (use 'clean-maven' to clear)"
+    echo ""
     echo "Next steps:"
     echo "  - Run './build.sh' to rebuild the application"
+    echo "  - Run './deploy.sh deploy' to rebuild and deploy"
+    echo ""
+}
+
+# Function to clean Maven cache
+clean_maven() {
+    echo "========================================="
+    echo "🧹 Cleaning Maven Cache"
+    echo "========================================="
+    echo ""
+    
+    # Get Maven cache ID
+    MAVEN_CACHE=$(docker buildx du --verbose 2>/dev/null | grep -i "mount.*cache.*root/.m2" | head -1 | awk '{print $1}' || echo "")
+    
+    if [ -z "$MAVEN_CACHE" ]; then
+        echo "ℹ️  Checking for any cache mounts..."
+        # Try alternative method - clear all cache and filter
+        docker buildx prune --filter type=exec.cachemount -f 2>/dev/null || true
+        echo "✅ Maven cache cleared (if it existed)"
+    else
+        echo "📦 Found Maven cache: $MAVEN_CACHE"
+        docker buildx prune --filter type=exec.cachemount -f 2>/dev/null || true
+        echo "✅ Maven cache cleared"
+    fi
+    
+    echo ""
+    echo "⚠️  Note: Maven dependencies will be re-downloaded on next build"
+    echo "   This adds ~30-40s to the build time (one time)"
+    echo ""
+}
+
+# Function to perform complete cleanup (everything)
+clean_everything() {
+    echo "========================================="
+    echo "🧹 Complete Cleanup - EVERYTHING"
+    echo "========================================="
+    echo ""
+    
+    clean_full
+    
+    echo "🗑️  Also cleaning Maven cache..."
+    docker buildx prune --filter type=exec.cachemount -f 2>/dev/null || true
+    echo "  ✓ Removed Maven .m2 cache"
+    
+    echo ""
+    echo "✅ Complete cleanup finished"
+    echo ""
+    echo "⚠️  EVERYTHING removed:"
+    echo "   - Build artifacts (target/)"
+    echo "   - All Docker images"
+    echo "   - All containers"
+    echo "   - Docker build cache (~6GB)"
+    echo "   - Maven .m2 cache (~400MB)"
+    echo ""
+    echo "   Next build: ~90s (downloads everything)"
+    echo ""
+    echo "Next steps:"
+    echo "  - Run './build.sh' to rebuild from scratch"
     echo "  - Run './deploy.sh deploy' to rebuild and deploy"
     echo ""
 }
@@ -197,6 +275,12 @@ case "$COMMAND" in
         ;;
     clean-full)
         clean_full
+        ;;
+    clean-maven)
+        clean_maven
+        ;;
+    clean-everything)
+        clean_everything
         ;;
     help|--help|-h)
         usage

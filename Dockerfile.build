@@ -4,6 +4,8 @@
 # Purpose: Compile Java 21 code with Maven in isolated container
 # Output: target/telecom-service-app.jar (extracted to host)
 # Base: Eclipse Temurin JDK 21 (Debian Jammy)
+# Cache: Uses BuildKit cache mount for Maven .m2 directory
+#        (persists dependencies across image rebuilds)
 # ============================================
 
 FROM eclipse-temurin:21-jdk-jammy AS builder
@@ -26,18 +28,22 @@ RUN apt-get update && \
 # This layer is cached and only rebuilds if pom.xml changes
 COPY pom.xml .
 
-# Download dependencies (cached layer)
+# Download dependencies (cached layer with BuildKit cache mount)
 # This step is separated to leverage Docker layer caching
-RUN mvn dependency:go-offline -B || true
+# --mount=type=cache mounts Maven .m2 directory for persistent caching
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn dependency:go-offline -B || true
 
 # Copy source code
 # This layer changes frequently, placed after dependency download
 COPY src ./src
 
-# Build the application
+# Build the application with BuildKit cache mount for Maven dependencies
 # -DskipTests: Skip tests during build for faster compilation
 # Output: target/telecom-service-app.jar (~53MB)
-RUN mvn clean package -DskipTests
+# --mount=type=cache persists .m2 across builds even after image removal
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn clean package -DskipTests
 
 # Verification step - ensure JAR was created
 RUN ls -lh /build/target/telecom-service-app.jar
