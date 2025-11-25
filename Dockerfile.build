@@ -1,0 +1,49 @@
+# ============================================
+# Build Stage - Compile Java Application
+# ============================================
+# Purpose: Compile Java 21 code with Maven in isolated container
+# Output: target/telecom-service-app.jar (extracted to host)
+# Base: Eclipse Temurin JDK 21 (Debian Jammy)
+# ============================================
+
+FROM eclipse-temurin:21-jdk-jammy AS builder
+
+# Set environment variables
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Set working directory
+WORKDIR /build
+
+# Install Maven 3.9.11
+# Note: Maven is installed via apt for simplicity
+# Cached layer - only rebuilds if base image changes
+RUN apt-get update && \
+    apt-get install -y maven && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+# Copy Maven configuration first (for layer caching)
+# This layer is cached and only rebuilds if pom.xml changes
+COPY pom.xml .
+
+# Download dependencies (cached layer)
+# This step is separated to leverage Docker layer caching
+RUN mvn dependency:go-offline -B || true
+
+# Copy source code
+# This layer changes frequently, placed after dependency download
+COPY src ./src
+
+# Build the application
+# -DskipTests: Skip tests during build for faster compilation
+# Output: target/telecom-service-app.jar (~53MB)
+RUN mvn clean package -DskipTests
+
+# Verification step - ensure JAR was created
+RUN ls -lh /build/target/telecom-service-app.jar
+
+# ============================================
+# Note: This is a build-only container
+# The JAR file is extracted by build.sh script
+# and copied into the runtime image (Dockerfile)
+# ============================================

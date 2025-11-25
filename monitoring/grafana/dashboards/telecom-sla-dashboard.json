@@ -1,0 +1,261 @@
+{
+  "title": "Telecom Service Order Lifecycle & SLA Monitoring",
+  "tags": ["telecom", "sla", "lifecycle"],
+  "timezone": "browser",
+  "refresh": "10s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Service Orders by Status",
+      "type": "graph",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "targets": [
+        {
+          "expr": "service_orders_pending",
+          "legendFormat": "Pending",
+          "refId": "A"
+        },
+        {
+          "expr": "service_orders_active",
+          "legendFormat": "Active",
+          "refId": "B"
+        },
+        {
+          "expr": "service_orders_suspended",
+          "legendFormat": "Suspended",
+          "refId": "C"
+        }
+      ],
+      "yaxes": [
+        {"label": "Orders", "format": "short"},
+        {"format": "short"}
+      ]
+    },
+      {
+        "id": 2,
+        "title": "Lifecycle Operations Rate",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+        "targets": [
+          {
+            "expr": "rate(service_orders_created_total[5m])",
+            "legendFormat": "Orders Created/min",
+            "refId": "A"
+          },
+          {
+            "expr": "rate(service_orders_activated_total[5m])",
+            "legendFormat": "Orders Activated/min",
+            "refId": "B"
+          },
+          {
+            "expr": "rate(service_orders_failed_total[5m])",
+            "legendFormat": "Orders Failed/min",
+            "refId": "C"
+          }
+        ],
+        "yaxes": [
+          {"label": "Rate", "format": "ops"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Total Orders Created",
+        "type": "singlestat",
+        "gridPos": {"h": 4, "w": 4, "x": 0, "y": 8},
+        "targets": [
+          {
+            "expr": "service_orders_created_total",
+            "refId": "A"
+          }
+        ],
+        "valueName": "current",
+        "format": "none",
+        "sparkline": {"show": true}
+      },
+      {
+        "id": 4,
+        "title": "Total Orders Activated",
+        "type": "singlestat",
+        "gridPos": {"h": 4, "w": 4, "x": 4, "y": 8},
+        "targets": [
+          {
+            "expr": "service_orders_activated_total",
+            "refId": "A"
+          }
+        ],
+        "valueName": "current",
+        "format": "none",
+        "colors": ["#299c46", "#299c46", "#299c46"],
+        "sparkline": {"show": true}
+      },
+      {
+        "id": 5,
+        "title": "SLA Violations",
+        "type": "singlestat",
+        "gridPos": {"h": 4, "w": 4, "x": 8, "y": 8},
+        "targets": [
+          {
+            "expr": "service_orders_sla_violations_total",
+            "refId": "A"
+          }
+        ],
+        "valueName": "current",
+        "format": "none",
+        "colors": ["#299c46", "#e24d42", "#e24d42"],
+        "thresholds": "0,1",
+        "sparkline": {"show": true}
+      },
+      {
+        "id": 6,
+        "title": "Currently Active Orders",
+        "type": "singlestat",
+        "gridPos": {"h": 4, "w": 4, "x": 12, "y": 8},
+        "targets": [
+          {
+            "expr": "service_orders_active",
+            "refId": "A"
+          }
+        ],
+        "valueName": "current",
+        "format": "none",
+        "colors": ["#299c46", "#299c46", "#299c46"]
+      },
+      {
+        "id": 7,
+        "title": "Suspended Orders",
+        "type": "singlestat",
+        "gridPos": {"h": 4, "w": 4, "x": 16, "y": 8},
+        "targets": [
+          {
+            "expr": "service_orders_suspended",
+            "refId": "A"
+          }
+        ],
+        "valueName": "current",
+        "format": "none",
+        "colors": ["#299c46", "#e0b400", "#e0b400"],
+        "thresholds": "0,1"
+      },
+      {
+        "id": 8,
+        "title": "Failed Orders",
+        "type": "singlestat",
+        "gridPos": {"h": 4, "w": 4, "x": 20, "y": 8},
+        "targets": [
+          {
+            "expr": "service_orders_failed_total",
+            "refId": "A"
+          }
+        ],
+        "valueName": "current",
+        "format": "none",
+        "colors": ["#299c46", "#e24d42", "#e24d42"],
+        "thresholds": "0,1"
+      },
+      {
+        "id": 9,
+        "title": "ONAP Orchestrations",
+        "type": "graph",
+        "gridPos": {"h": 6, "w": 8, "x": 0, "y": 12},
+        "targets": [
+          {
+            "expr": "service_orders_onap_orchestration_total",
+            "legendFormat": "Total ONAP Orchestrations",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {"label": "Count", "format": "short"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 10,
+        "title": "NETCONF Provisioning Operations",
+        "type": "graph",
+        "gridPos": {"h": 6, "w": 8, "x": 8, "y": 12},
+        "targets": [
+          {
+            "expr": "service_orders_netconf_provisioning_total",
+            "legendFormat": "Total NETCONF Provisioning",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {"label": "Count", "format": "short"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 11,
+        "title": "Suspend/Resume Operations",
+        "type": "graph",
+        "gridPos": {"h": 6, "w": 8, "x": 16, "y": 12},
+        "targets": [
+          {
+            "expr": "service_orders_suspended_total",
+            "legendFormat": "Suspended",
+            "refId": "A"
+          },
+          {
+            "expr": "service_orders_resumed_total",
+            "legendFormat": "Resumed",
+            "refId": "B"
+          }
+        ],
+        "yaxes": [
+          {"label": "Count", "format": "short"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 12,
+        "title": "JVM Memory Usage",
+        "type": "graph",
+        "gridPos": {"h": 6, "w": 12, "x": 0, "y": 18},
+        "targets": [
+          {
+            "expr": "jvm_memory_used_bytes{area=\"heap\"}",
+            "legendFormat": "Heap Used",
+            "refId": "A"
+          },
+          {
+            "expr": "jvm_memory_max_bytes{area=\"heap\"}",
+            "legendFormat": "Heap Max",
+            "refId": "B"
+          }
+        ],
+        "yaxes": [
+          {"label": "Bytes", "format": "bytes"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 13,
+        "title": "HTTP Request Rate",
+        "type": "graph",
+        "gridPos": {"h": 6, "w": 12, "x": 12, "y": 18},
+        "targets": [
+          {
+            "expr": "rate(http_server_requests_seconds_count[1m])",
+            "legendFormat": "{{method}} {{uri}}",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {"label": "Requests/sec", "format": "reqps"},
+          {"format": "short"}
+        ]
+      }
+    ],
+    "time": {
+      "from": "now-30m",
+      "to": "now"
+    },
+    "timepicker": {
+      "refresh_intervals": ["5s", "10s", "30s", "1m", "5m"]
+    },
+    "schemaVersion": 16,
+    "version": 1
+  }
