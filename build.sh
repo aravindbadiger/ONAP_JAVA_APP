@@ -1,14 +1,118 @@
 #!/bin/bash
 set -e
 
-echo "========================================="
-echo "Telecom Service - Build Application"
-echo "Java 21 | Spring Boot 3.3.5 | Maven"
-echo "========================================="
-echo ""
+# Script usage information
+usage() {
+    echo "========================================="
+    echo "Telecom Service - Build Script"
+    echo "Java 21 | Spring Boot 3.3.5 | Maven"
+    echo "========================================="
+    echo ""
+    echo "Usage: $0 [COMMAND]"
+    echo ""
+    echo "Commands:"
+    echo "  build (default)  - Build the application JAR"
+    echo "  clean            - Remove build artifacts (target/ folder)"
+    echo "  clean-all        - Remove build artifacts + builder image"
+    echo "  clean-full       - Full cleanup: artifacts + all images + containers"
+    echo "  help             - Display this help message"
+    echo ""
+    echo "Examples:"
+    echo "  $0               # Build application"
+    echo "  $0 build         # Build application"
+    echo "  $0 clean         # Clean build artifacts"
+    echo "  $0 clean-all     # Clean artifacts + builder image"
+    echo "  $0 clean-full    # Full cleanup"
+    echo ""
+}
+
+# Function to clean build artifacts
+clean_artifacts() {
+    echo "========================================="
+    echo "🧹 Cleaning Build Artifacts"
+    echo "========================================="
+    echo ""
+    
+    if [ -d "target" ]; then
+        echo "📦 Removing target/ directory..."
+        rm -rf target
+        echo "✅ Build artifacts removed"
+    else
+        echo "ℹ️  No build artifacts found (target/ doesn't exist)"
+    fi
+    echo ""
+}
+
+# Function to clean builder image
+clean_builder() {
+    echo "========================================="
+    echo "🧹 Cleaning Builder Image"
+    echo "========================================="
+    echo ""
+    
+    clean_artifacts
+    
+    if docker images | grep -q "telecom-builder"; then
+        echo "🐳 Removing builder image (telecom-builder:latest)..."
+        docker rmi telecom-builder:latest 2>/dev/null || true
+        echo "✅ Builder image removed"
+    else
+        echo "ℹ️  No builder image found"
+    fi
+    echo ""
+}
+
+# Function to perform full cleanup
+clean_full() {
+    echo "========================================="
+    echo "🧹 Full Cleanup - All Images & Containers"
+    echo "========================================="
+    echo ""
+    
+    clean_artifacts
+    
+    # Stop and remove containers
+    echo "🛑 Stopping and removing containers..."
+    docker-compose down 2>/dev/null || true
+    
+    # Remove all related images
+    echo "🐳 Removing Docker images..."
+    
+    # Remove builder image
+    if docker images | grep -q "telecom-builder"; then
+        docker rmi telecom-builder:latest 2>/dev/null || true
+        echo "  ✓ Removed telecom-builder:latest"
+    fi
+    
+    # Remove application image
+    if docker images | grep -q "onap_java_app-telecom-service"; then
+        docker rmi onap_java_app-telecom-service:latest 2>/dev/null || true
+        echo "  ✓ Removed onap_java_app-telecom-service:latest"
+    fi
+    
+    # Remove dangling images
+    DANGLING=$(docker images -f "dangling=true" -q)
+    if [ -n "$DANGLING" ]; then
+        docker rmi $DANGLING 2>/dev/null || true
+        echo "  ✓ Removed dangling images"
+    fi
+    
+    echo ""
+    echo "✅ Full cleanup completed"
+    echo ""
+    echo "Next steps:"
+    echo "  - Run './build.sh' to rebuild the application"
+    echo "  - Run './deploy.sh deploy' to rebuild and deploy"
+    echo ""
+}
 
 # Function to display build info
 show_info() {
+    echo "========================================="
+    echo "Telecom Service - Build Application"
+    echo "Java 21 | Spring Boot 3.3.5 | Maven"
+    echo "========================================="
+    echo ""
     echo "📋 Build Configuration:"
     echo "  - Build Tool: Maven 3.9.11"
     echo "  - Java Version: 21 (Eclipse Temurin JDK)"
@@ -76,7 +180,32 @@ verify_build() {
     fi
 }
 
-# Main execution
-show_info
-build_in_container
-verify_build
+# Parse command line arguments
+COMMAND="${1:-build}"
+
+case "$COMMAND" in
+    build)
+        show_info
+        build_in_container
+        verify_build
+        ;;
+    clean)
+        clean_artifacts
+        ;;
+    clean-all)
+        clean_builder
+        ;;
+    clean-full)
+        clean_full
+        ;;
+    help|--help|-h)
+        usage
+        exit 0
+        ;;
+    *)
+        echo "❌ Unknown command: $COMMAND"
+        echo ""
+        usage
+        exit 1
+        ;;
+esac
